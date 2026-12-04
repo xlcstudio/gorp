@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROUTES } from './routes.js';
 import { sfx } from './sound.js?v=9';
-import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=34';
+import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=36';
 
 // ───────────────────────────────── helpers
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -30,7 +30,7 @@ let KEY_LINK = false;
 { const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{43})/); if (m) { try { KEY = b64.from(m[1].replace(/-/g, '+').replace(/_/g, '/') + '='); KEY_LINK = true; } catch {} history.replaceState(null, '', location.pathname + location.search); } }
 let REAL = null, REAL_SRC = null, PRIV = null; // PRIV: Xavier's run list once unlocked
 const loadingText = (t) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=34'); return bk.bakeSpec(spec, slug, loadingText); }
+async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=36'); return bk.bakeSpec(spec, slug, loadingText); }
 const wantSlug = QS.get('real') || (QS.get('s') || QS.get('world') ? null : 'arc');
 try {
   if (QS.get('s')) {
@@ -1872,7 +1872,7 @@ function think(dt) {
       anim = grade > 0.35 ? 'hike' : 'run';
       routeHud();
       if (B.t > 8 && Math.random() < dt / 14) say(pick(['replaying ' + route.r.name, `${(route.s / route.L * route.r.km).toFixed(1)} km in. feeling it.`, 'race pace (ish)', 'grabbing a gel at the aid station', 'Strava said this hurt. it did.']));
-      if (route.s >= route.L) { B.mode = 'finish'; B.t = 0; say('FINISHED ' + route.r.name + '!'); camShot('front'); B.routeDone = B.clock; renderRuns(); }
+      if (route.s >= route.L) { B.mode = 'finish'; B.t = 0; say('finished ' + route.r.name); camShot('front'); B.routeDone = B.clock; renderRuns(); }
       return { targetSpeed: speed, ground: ny, forced: true };
     }
     case 'finish': if (B.t > 5) endReplay(); break;
@@ -2145,7 +2145,7 @@ $('plan-time').addEventListener('submit', (e) => {
 // upload your own GPX: parsed here, turned into a small spec, kept in localStorage, built into a map on the next page load
 let GPX = null;
 async function pickGPX(text, fname = '') {
-  const bk = await import('./bake.js?v=34'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
+  const bk = await import('./bake.js?v=36'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
   try { GPX = bk.parseGPX(text); } catch (e) { f.hidden = false; f.classList.remove('timed'); $('up-what').textContent = ''; err.textContent = e.message; GPX = null; return; }
   if (GPX.km < 0.3) { f.hidden = false; err.textContent = 'that route is too short to map'; GPX = null; return; }
   if (GPX.km > 600) { f.hidden = false; err.textContent = 'that route is over 600 km. try a shorter one'; GPX = null; return; }
@@ -2159,7 +2159,7 @@ $('up-btn').addEventListener('click', () => $('up-file').click());
 $('up-file').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 40e6) { toast('that file is too big (40 MB max)'); return; } pickGPX(await file.text(), file.name); });
 $('up-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!GPX) return; const err = $('up-err'); err.textContent = '';
-  const bk = await import('./bake.js?v=34'); let target = null, start = null, utc = 0;
+  const bk = await import('./bake.js?v=36'); let target = null, start = null, utc = 0;
   if (!GPX.timed) {
     target = parseDur($('up-target').value); if (Number.isNaN(target) || (target != null && !(target > 600 && target < 30 * 86400))) { err.textContent = 'finish time looks off. try 5:30 for five and a half hours'; return; }
     const sd = $('up-start').value ? new Date($('up-start').value) : new Date(); utc = -sd.getTimezoneOffset() / 60; start = ($('up-start').value || new Date(sd - sd.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)) + ':00';
@@ -2622,7 +2622,7 @@ function realInit() {
   replaySpeed = RL.mult;
   const q = REAL.at(RL.s); P.set(q.x, groundAt(q.x, q.z), q.z); heading = q.yaw; _lastP.copy(P);
   B.mode = 'real'; B.t = 0; setOutfit(RACE_KIT); dog.hidden = true; dog.root.visible = false;
-  RL.tag = d.upload ? (REAL_SRC === 'shared' ? (d.kind === 'plan' ? 'REAL MAP · SHARED PLAN' : 'REAL MAP · SHARED GPX') : d.kind === 'plan' ? 'REAL MAP · YOUR PLAN' : 'REAL MAP · YOUR GPX') : d.kind === 'plan' ? 'REAL MAP · RACE PREVIEW' : 'REAL MAP · STRAVA GPS';
+  RL.tag = d.upload ? (REAL_SRC === 'shared' ? (d.kind === 'plan' ? 'Shared plan' : 'Shared GPX') : d.kind === 'plan' ? 'Your plan' : 'Your GPX') : d.kind === 'plan' ? 'Race preview' : 'Strava GPS';
   $('r-tag').textContent = RL.tag; ui.rName.textContent = d.name;
   ui.rMeta.textContent = `${d.sub} · ${d.gain} m up · ` + (d.kind !== 'plan' ? `${hms(REAL.secs)} real pace` : Math.abs(REAL.secs - REAL.baseSecs) > 30 ? `your ${hms(REAL.secs)} finish` : d.upload ? `${hms(REAL.secs)} ${d.target ? 'finish' : 'estimated'}` : `Xavier's predicted ${hms(REAL.secs)}`);
   ui.rTotal.textContent = (REAL.total / 1000).toFixed(1);
@@ -2632,7 +2632,7 @@ function realInit() {
   ui.rLine.setAttribute('d', dd); ui.rFill.setAttribute('d', dd + ' L300 70 L0 70 Z'); RL.pts = pts;
   // checkpoint ticks on the chart
   const svg = $('r-svg'); for (const cp of d.cps) { if (cp.d <= 1) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); const xx = cp.d / REAL.total * 300; l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('y1', 0); l.setAttribute('y2', 70); l.setAttribute('class', 'cp-tick'); svg.insertBefore(l, svg.firstChild); }
-  ui.route.hidden = false; $('btn-act').hidden = true; $('btn-runs').querySelector('span').textContent = 'maps'; $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
+  ui.route.hidden = false; $('btn-act').hidden = true; document.body.classList.add('real'); $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
   ui.biome.textContent = 'real map';
   document.title = d.name + ' · Gorp real map';
   say(d.upload ? (REAL_SRC === 'shared' ? `${d.name}: shared with you. ${d.kind === 'plan' ? 'The route' : 'The real route and pace'}, ${d.gain} m of climbing.` : d.kind === 'plan' ? `${d.name}: your route on the real map. ${d.gain} m of climbing.` : `${d.name}: your real route at your real pace`) : d.kind === 'plan' ? `${d.name}: ${d.cps.length - 1} checkpoints, ${d.gain} m of climbing. Set your own finish time in maps.` : `${d.name}: the real route and pace from Strava`);
@@ -2886,7 +2886,7 @@ function tick(dt, draw) {
     b.position.set(flock.c.x + Math.cos(a) * flock.r + b.userData.off.x, flock.c.y + b.userData.off.y + Math.sin(tt + i) * 0.6, flock.c.z + Math.sin(a) * flock.r + b.userData.off.z);
     b.rotation.y = -a; const fl = Math.sin(tt * 9 + b.userData.ph) * 0.6; b.userData.wl.rotation.z = fl; b.userData.wr.rotation.z = -fl;
   });
-  if (B.mode !== 'route' && B.mode !== 'finish' && !ui.route.hidden && B.clock - B.routeDone > 6) ui.route.hidden = true;
+  if (!REAL && B.mode !== 'route' && B.mode !== 'finish' && !ui.route.hidden && B.clock - B.routeDone > 6) ui.route.hidden = true;
 
   sfx.update(dt, { rain, storm, snow: bz.snow, desert: bz.desert, green: bz.forest + bz.jungle, day: nightF < 0.5, glide: B.mode === 'glide' && GL.phase === 'fly' ? 1 : 0, ski: B.mode === 'ski' ? Math.hypot(S.vx, S.vz) : 0, skiGround: B.mode === 'ski' && !S.air && S.crash <= 0, turn: turnRate, height: Math.max(0, P.y - groundAt(P.x, P.z)), fire: !!fire, mood: nightF > 0.5 ? 'night' : bz.snow > 0.5 ? 'snow' : bz.desert > 0.5 ? 'desert' : 'day', calm: B.mode === 'camp' && ['stars', 'sleep'].includes(CAMP.stage) ? 1 : 0 });
   if (!dog.hidden && Math.random() < dt / 25) sfx.bark();
