@@ -7,7 +7,7 @@
 <meta name="description" content="A tiny low-poly gorpcore guy running, hiking and skiing through an endless world. Upload your GPX and watch him run it on the real map.">
 <meta name="theme-color" content="#0f1220">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 54 26 14l10 18 6-10 18 32z' fill='%2379021D'/%3E%3Cpath d='M26 14l6 11-6-3-5 5z' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=29">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -113,6 +113,10 @@
       <span>runs</span>
     </button>
     <button id="btn-speed" class="speed-chip" title="Speed up the race clock (+)" hidden><b id="speed-label">5×</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor"/></svg></button>
+    <button id="btn-beacon" title="Beacon: follow from high up (B)" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="3" fill="currentColor"/><path d="M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>beacon</span>
+    </button>
     <button id="btn-act" title="Make him do something (space)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg>
       <span>do something</span>
@@ -147,6 +151,6 @@
 <div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""><p id="lightbox-cap"></p></div>
 <div class="loading" id="loading">building the world…</div>
 
-<script type="module" src="main.js?v=27"></script>
+<script type="module" src="main.js?v=29"></script>
 </body>
 </html>

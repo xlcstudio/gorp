@@ -3,7 +3,7 @@
 // OpenFreeMap vector tiles (OpenMapTiles schema). No keys, no accounts; tiles are cached by the browser.
 import { VectorTile } from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm';
 import Pbf from 'https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm';
-import { realFrom, LAND, sunTimes } from './real.js?v=27';
+import { realFrom, LAND, sunTimes } from './real.js?v=29';
 
 const DEM_URL = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 const OFM = 'https://tiles.openfreemap.org/planet';

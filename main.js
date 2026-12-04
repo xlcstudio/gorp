@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROUTES } from './routes.js';
 import { sfx } from './sound.js?v=9';
-import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=27';
+import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=29';
 
 // ───────────────────────────────── helpers
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -26,7 +26,7 @@ const b64 = { to: (u8) => btoa(String.fromCharCode(...u8)), from: (s) => Uint8Ar
 let KEY = null; try { const k = localStorage.getItem('gorp.key'); if (k) KEY = b64.from(k); } catch {}
 let REAL = null, REAL_SRC = null, PRIV = null; // PRIV: Xavier's run list once unlocked
 const loadingText = (t) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=27'); return bk.bakeSpec(spec, slug, loadingText); }
+async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=29'); return bk.bakeSpec(spec, slug, loadingText); }
 const wantSlug = QS.get('real') || (QS.get('s') || QS.get('world') ? null : 'arc');
 try {
   if (QS.get('s')) {
@@ -1986,8 +1986,11 @@ const AUTO_W = {
   glide: { drone: 2, side: 1.6, chase: 1.4, wide: 1.5, front: 0.8, orbit: 1 },
   route: { side: 2, drone: 1.6, chase: 1.5, front: 1.2, high: 1.2 }, real: { side: 2, drone: 2, chase: 1.6, front: 1, high: 1.4, wide: 1.4, orbit: 0.6 }, camp: { front: 1.5, orbit: 2, wide: 1.6, side: 1 }, paddle: { side: 2, wide: 1.6, drone: 1.4, orbit: 1.2, chase: 1 }, finish: { front: 2, orbit: 1 }, act: { front: 2, orbit: 1.5, side: 1 },
 };
-const cam = { pick: store.get('gorp.cam', 'auto'), shot: 'drone', t: 0, next: 10, off: V3(0, 20, -26), offV: V3(), tgt: V3(), tgtV: V3(), look: V3(), lookV: V3(), head: heading, orbitA: 0, blend: 2, side: 1, manual: null };
+const cam = { pick: store.get('gorp.cam', 'auto'), shot: 'drone', t: 0, next: 10, off: V3(0, 20, -26), offV: V3(), tgt: V3(), tgtV: V3(), look: V3(), lookV: V3(), head: heading, orbitA: 0, blend: 2, side: 1, manual: null, beacon: false, bd: 1000, autoB: false };
 const user = { zoom: 1, dragging: false, moved: 0, lx: 0, ly: 0 };
+// beacon mode (real maps): follow from high up with the beacon over him. On by itself at 75× and up (the close-up
+// detail can't stream in that fast); scroll / pinch out past the furthest shot, tap the beacon button or press B any time.
+const FAST = 75, BEACON_MIN = 350, BEACON_MAX = 3000;
 function camShot(name, urgent) { if (cam.pick !== 'auto' || cam.manual) return; if (name !== cam.shot) { cam.shot = name; cam.t = 0; cam.next = WATCH.on ? rand(14, 24) : rand(9, 16); cam.blend = WATCH.on ? (urgent ? 1.4 : 2.8) : urgent ? 0.6 : 1.6; cam.side = Math.random() < 0.5 ? 1 : -1; } }
 const CINE = { wide: 1.6, drone: 1.3, orbit: 1.4, side: 1.2, front: 0.9, sky: 1, high: 0.6, chase: 0.35, low: 0.3, top: 0.1 };
 function autoPick() { const W0 = AUTO_W[B.mode] || AUTO_W.wander, W = WATCH.on ? Object.fromEntries(Object.entries(W0).map(([k, v]) => [k, v * (CINE[k] ?? 1)])) : W0; let tot = 0; for (const v of Object.values(W)) tot += v; let r = Math.random() * tot; for (const [k, v] of Object.entries(W)) { r -= v; if (r <= 0) return k; } return 'chase'; }
@@ -2026,8 +2029,8 @@ function updateCamera(dt) {
   if (cam.manual) {
     const m = cam.manual; _want.set(Math.sin(m.yaw) * Math.cos(m.pitch), Math.sin(m.pitch), Math.cos(m.yaw) * Math.cos(m.pitch)).multiplyScalar(m.dist);
   } else { shotOffset(shot, cam.head, _want); _want.multiplyScalar(user.zoom * portrait);
-    if (REAL && RL.gs > 8) { // flyover: the faster the race clock, the higher and further back we fly
-      const fd = clamp(RL.gs * 5.5, 40, 1500) * user.zoom * portrait, side = Math.sin(B.clock * 0.05) * 0.35;
+    if (REAL && (RL.gs > 8 || cam.beacon)) { // flyover: the faster the race clock, the higher and further back we fly
+      const fd = cam.beacon ? cam.bd * portrait : clamp(RL.gs * 5.5, 40, 1500) * user.zoom * portrait, side = Math.sin(B.clock * 0.05) * 0.35;
       _want.set(-Math.sin(cam.head + side) * fd * 0.8, fd * 0.55, -Math.cos(cam.head + side) * fd * 0.8);
     } }
   // keep the hills out of the way
@@ -2055,7 +2058,7 @@ function updateCamera(dt) {
 }
 function enterManual() {
   if (cam.manual) return;
-  const o = camera.position.clone().sub(cam.tgt), d = Math.max(2.5, o.length());
+  const o = camera.position.clone().sub(cam.tgt), d = clamp(o.length(), manualMin(), REAL ? BEACON_MAX : 120);
   cam.manual = { yaw: Math.atan2(o.x, o.z), pitch: Math.asin(clamp(o.y / d, -1, 1)), dist: d };
   $('free-pill').hidden = false; renderCams();
 }
@@ -2068,10 +2071,25 @@ canvas.addEventListener('pointermove', (e) => {
   enterManual(); cam.manual.yaw -= dx * 0.006; cam.manual.pitch = clamp(cam.manual.pitch + dy * 0.004, -0.05, 1.45);
 });
 addEventListener('pointerup', () => { user.dragging = false; });
-canvas.addEventListener('wheel', (e) => { const f = 1 + e.deltaY * 0.001; if (cam.manual) cam.manual.dist = clamp(cam.manual.dist * f, 2.5, 120); else user.zoom = clamp(user.zoom * f, 0.4, 3); e.preventDefault(); }, { passive: false });
+// zoom: free cam distance, else the shot's zoom; in real maps zooming out past the furthest shot goes to beacon mode
+const manualMin = () => REAL && RL.mult >= FAST ? BEACON_MIN : 2.5;
+function zoomBy(f) {
+  if (cam.manual) { const d = cam.manual.dist * f; cam.manual.dist = clamp(d, manualMin(), REAL ? BEACON_MAX : 120); if (d < manualMin() && f < 1 && REAL) hintSlow(); return; }
+  if (REAL && cam.beacon) { const d = cam.bd * f; if (d < BEACON_MIN && f < 1) { if (RL.mult >= FAST) { cam.bd = BEACON_MIN; hintSlow(); } else { setBeacon(false); user.zoom = 3; } return; } cam.bd = Math.min(d, BEACON_MAX); return; }
+  const z = user.zoom * f; if (REAL && z > 3 && f > 1) { user.zoom = 3; setBeacon(true, false, BEACON_MIN * 1.6); return; }
+  user.zoom = clamp(z, 0.4, 3);
+}
+let slowT = 0; function hintSlow() { if (performance.now() - slowT > 4000) { slowT = performance.now(); toast(`slow down below ${FAST}× to zoom in close`); } }
+function setBeacon(v, auto = false, bd = 1000) {
+  v = !!v && !!REAL; cam.autoB = v && auto; if (v === cam.beacon) return; cam.beacon = v; cam.blend = 1.6;
+  if (v && cam.manual) leaveManual();
+  if (v) cam.bd = auto ? (RL.mult >= 300 ? 1500 : 1000) : bd;
+  const b = $('btn-beacon'); if (b) b.setAttribute('aria-pressed', String(v)); renderCams();
+}
+canvas.addEventListener('wheel', (e) => { zoomBy(1 + e.deltaY * 0.001); e.preventDefault(); }, { passive: false });
 let pinch = null;
 canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, { passive: true });
-canvas.addEventListener('touchmove', (e) => { if (e.touches.length === 2 && pinch) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); enterManual(); cam.manual.dist = clamp(cam.manual.dist * pinch / d, 2.5, 120); pinch = d; } }, { passive: true });
+canvas.addEventListener('touchmove', (e) => { if (e.touches.length === 2 && pinch) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); zoomBy(pinch / d); pinch = d; } }, { passive: true });
 
 // ───────────────────────────────── panels
 function closePanels(except) { for (const id of ['runs', 'cams', 'album']) if (id !== except) { $(id).hidden = true; $({ runs: 'btn-runs', cams: 'btn-cam', album: 'btn-album' }[id]).setAttribute('aria-expanded', 'false'); } }
@@ -2079,10 +2097,11 @@ function togglePanel(id, btn) { const el = $(id), open = el.hidden; closePanels(
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closePanels()));
 function renderCams() {
   const list = $('cam-list'); list.innerHTML = '';
-  const add = (id, label, sub, cls) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(!cam.manual && cam.pick === id)); if (cls) b.className = cls; b.innerHTML = `${label}<small>${sub}</small>`; b.onclick = () => { cam.pick = id; store.set('gorp.cam', id); if (cam.manual) leaveManual(); cam.blend = 1.4; if (id === 'auto') cam.next = 0; renderCams(); }; list.appendChild(b); };
+  const add = (id, label, sub, cls) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(!cam.manual && !cam.beacon && cam.pick === id)); if (cls) b.className = cls; b.innerHTML = `${label}<small>${sub}</small>`; b.onclick = () => { cam.pick = id; store.set('gorp.cam', id); if (cam.manual) leaveManual(); if (cam.beacon && RL.mult < FAST) setBeacon(false); cam.blend = 1.4; if (id === 'auto') cam.next = 0; renderCams(); }; list.appendChild(b); };
+  if (REAL) { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(cam.beacon)); b.className = 'auto'; b.innerHTML = `Beacon<small>follow from high up (B)${RL.mult >= FAST ? ', on at ' + FAST + '× and up' : ''}</small>`; b.onclick = () => setBeacon(!cam.beacon); list.appendChild(b); }
   add('auto', 'Auto director', 'Claude picks the shots', 'auto');
   for (const [id, label, sub] of SHOTS) add(id, label, sub);
-  $('cam-label').textContent = cam.manual ? 'free cam' : cam.pick === 'auto' ? 'auto cam' : (SHOTS.find(s => s[0] === cam.pick) || [, 'cam'])[1].toLowerCase();
+  $('cam-label').textContent = cam.beacon ? 'beacon' : cam.manual ? 'free cam' : cam.pick === 'auto' ? 'auto cam' : (SHOTS.find(s => s[0] === cam.pick) || [, 'cam'])[1].toLowerCase();
 }
 function sparkPath(alt) { const mn = Math.min(...alt), mx = Math.max(...alt), n = alt.length; return 'M' + alt.map((a, i) => `${(i / (n - 1) * 100).toFixed(1)} ${(28 - (a - mn) / Math.max(mx - mn, 1) * 26).toFixed(1)}`).join(' L'); }
 function renderRuns() {
@@ -2122,7 +2141,7 @@ $('plan-time').addEventListener('submit', (e) => {
 // upload your own GPX: parsed here, turned into a small spec, kept in localStorage, built into a map on the next page load
 let GPX = null;
 async function pickGPX(text, fname = '') {
-  const bk = await import('./bake.js?v=27'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
+  const bk = await import('./bake.js?v=29'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
   try { GPX = bk.parseGPX(text); } catch (e) { f.hidden = false; f.classList.remove('timed'); $('up-what').textContent = ''; err.textContent = e.message; GPX = null; return; }
   if (GPX.km < 0.3) { f.hidden = false; err.textContent = 'that route is too short to map'; GPX = null; return; }
   if (GPX.km > 600) { f.hidden = false; err.textContent = 'that route is over 600 km. try a shorter one'; GPX = null; return; }
@@ -2136,7 +2155,7 @@ $('up-btn').addEventListener('click', () => $('up-file').click());
 $('up-file').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 40e6) { toast('that file is too big (40 MB max)'); return; } pickGPX(await file.text(), file.name); });
 $('up-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!GPX) return; const err = $('up-err'); err.textContent = '';
-  const bk = await import('./bake.js?v=27'); let target = null, start = null, utc = 0;
+  const bk = await import('./bake.js?v=29'); let target = null, start = null, utc = 0;
   if (!GPX.timed) {
     target = parseDur($('up-target').value); if (Number.isNaN(target) || (target != null && !(target > 600 && target < 30 * 86400))) { err.textContent = 'finish time looks off. try 5:30 for five and a half hours'; return; }
     const sd = $('up-start').value ? new Date($('up-start').value) : new Date(); utc = -sd.getTimezoneOffset() / 60; start = ($('up-start').value || new Date(sd - sd.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)) + ':00';
@@ -2237,6 +2256,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') takePhoto();
   if (e.key === 'a' || e.key === 'A') togglePanel('album', 'btn-album');
   if (e.key === 'w' || e.key === 'W') setWatch(!WATCH.on);
+  if ((e.key === 'b' || e.key === 'B') && REAL) setBeacon(!cam.beacon);
   if (e.key === 'Escape') { closePanels(); $('lightbox').hidden = true; if (cam.manual) leaveManual(); if (WATCH.on) setWatch(false); }
 });
 
@@ -2608,13 +2628,13 @@ function realInit() {
   ui.rLine.setAttribute('d', dd); ui.rFill.setAttribute('d', dd + ' L300 70 L0 70 Z'); RL.pts = pts;
   // checkpoint ticks on the chart
   const svg = $('r-svg'); for (const cp of d.cps) { if (cp.d <= 1) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); const xx = cp.d / REAL.total * 300; l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('y1', 0); l.setAttribute('y2', 70); l.setAttribute('class', 'cp-tick'); svg.insertBefore(l, svg.firstChild); }
-  ui.route.hidden = false; $('btn-act').hidden = true; $('btn-runs').querySelector('span').textContent = 'maps'; $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
+  ui.route.hidden = false; $('btn-act').hidden = true; $('btn-runs').querySelector('span').textContent = 'maps'; $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
   ui.biome.textContent = 'real map';
   document.title = d.name + ' · Gorp Loop real map';
   say(d.upload ? (REAL_SRC === 'shared' ? `${d.name}: shared with you. ${d.kind === 'plan' ? 'The route' : 'The real route and pace'}, ${d.gain} m of climbing.` : d.kind === 'plan' ? `${d.name}: your route on the real map. ${d.gain} m of climbing.` : `${d.name}: your real route at your real pace`) : d.kind === 'plan' ? `${d.name}: ${d.cps.length - 1} checkpoints, ${d.gain} m of climbing. Set your own finish time in maps.` : `${d.name}: the real route and pace from Strava`);
 }
 function realClockFromIso(iso) { return iso.slice(11, 16); }
-function setRealSpeed(s) { s = clamp(Math.round(s), 1, 5000); if (!isFinite(s)) return; RL.mult = replaySpeed = s; $('speed-label').textContent = s + '×'; renderRuns(); toast(s === 1 ? 'real time' : s + '× race time' + (s >= 25 ? ': flying over' : '')); }
+function setRealSpeed(s) { s = clamp(Math.round(s), 1, 5000); if (!isFinite(s)) return; RL.mult = replaySpeed = s; if (s >= FAST && !cam.beacon) setBeacon(true, true); else if (s < FAST && cam.autoB) setBeacon(false); else if (cam.manual && cam.manual.dist < manualMin()) cam.manual.dist = manualMin(); $('speed-label').textContent = s + '×'; renderRuns(); toast(s === 1 ? 'real time' : s + '× race time' + (s >= 25 ? ': flying over' : '')); }
 function realRestart() { RL.t = 0; RL.s = 0; RL.fin = false; RL.finT = 0; B.mode = 'real'; B.t = 0; RL.cp = 0; dog.hidden = true; dog.root.visible = false; say('from the top'); }
 function realSeek(t) { RL.t = clamp(t, 0, REAL.secs); RL.s = REAL.sAtT(RL.t); RL.fin = false; B.mode = 'real'; const q = REAL.at(RL.s); P.set(q.x, groundAt(q.x, q.z), q.z); heading = q.yaw; _lastP.copy(P); cam.tgt.set(P.x, P.y + 1, P.z); RL.gs = 0; flock.anc = null; const ci = REAL.data.cps.findIndex(c => c.d > RL.s + 5); RL.cp = ci < 0 ? REAL.data.cps.length : ci; }
 
