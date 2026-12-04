@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gorp Loop · XLC Studio</title>
+<meta name="description" content="A tiny low-poly gorpcore guy running, hiking and skiing through an endless world. Upload your GPX and watch him run it on the real map.">
+<meta name="theme-color" content="#0f1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 54 26 14l10 18 6-10 18 32z' fill='%2379021D'/%3E%3Cpath d='M26 14l6 11-6-3-5 5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=27">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="A cartoon gorpcore character exploring an endless 3D world"></canvas>
+
+<div class="hud">
+  <header class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 54 26 14l10 18 6-10 18 32z" fill="currentColor"/><path d="M26 14l6 11-6-3-5 5z" fill="#fff"/></svg>
+      <div>
+        <h1>GORP LOOP</h1>
+        <p>an endless low-poly walkabout</p>
+      </div>
+    </div>
+    <div class="status"><span class="dot"></span><span id="status">lacing up</span></div>
+    <div class="chips">
+      <span class="chip" id="chip-biome">forest</span>
+      <span class="chip" id="chip-time">06:40</span>
+      <span class="chip" id="chip-season">summer</span>
+      <span class="chip" id="chip-fit">fit: —</span>
+    </div>
+  </header>
+
+  <aside class="stats" aria-label="Stats">
+    <div><b id="st-dist">0.0</b><span>km wandered</span></div>
+    <div><b id="st-vert">0</b><span>m climbed</span></div>
+    <div><b id="st-ski">0</b><span>ski runs</span></div>
+    <div><b id="st-air">0</b><span>tricks landed</span></div>
+  </aside>
+
+  <canvas class="map" id="map" width="240" height="240" aria-label="Map around him"></canvas>
+
+  <section class="route" id="route" hidden>
+    <div class="route-top">
+      <span class="tag" id="r-tag">REPLAYING · STRAVA</span>
+      <span class="tag ghost" id="r-speed">1×</span>
+      <span class="spacer"></span>
+      <button class="x" id="r-end" title="End replay" aria-label="End replay">×</button>
+    </div>
+    <h2 id="r-name">—</h2>
+    <p id="r-meta">—</p>
+    <div class="r-clock"><span><b id="r-km">0.0</b> / <span id="r-total">0</span> km</span><span>race clock <b id="r-time">0:00:00</b></span></div>
+    <p class="r-next" id="r-next"></p>
+    <svg id="r-svg" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">
+      <path id="r-fill" d=""/>
+      <path id="r-line" d=""/>
+      <path id="r-done" d=""/>
+      <circle id="r-dot" r="4" cx="0" cy="0"/>
+    </svg>
+  </section>
+
+  <section class="panel runs" id="runs" hidden aria-label="Maps">
+    <div class="panel-head"><h3>Maps</h3><button class="x" data-close="runs" aria-label="Close">×</button></div>
+    <div class="speed" role="radiogroup" aria-label="Replay speed" id="speeds"></div>
+    <label class="speed-own">or your own speed <input id="speed-in" type="number" min="1" max="5000" step="1" inputmode="numeric" placeholder="e.g. 40">×</label>
+    <form class="plan-time" id="plan-time" hidden><label>Your finish time <input id="t-in" type="text" inputmode="numeric" placeholder="h:mm" size="6" autocomplete="off"></label><button type="submit">set</button></form>
+    <p class="hint">Real maps: the actual place, every hill and cove, at real pace.</p>
+    <div class="run-list" id="real-list"></div>
+    <div class="upload" id="upload">
+      <button class="up-btn" id="up-btn" type="button">Upload a GPX</button>
+      <input type="file" id="up-file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+      <form class="up-form" id="up-form" hidden>
+        <p class="up-what" id="up-what"></p>
+        <label>Name <input id="up-name" type="text" maxlength="80" autocomplete="off"></label>
+        <label class="up-plan">Start <input id="up-start" type="datetime-local"></label>
+        <label class="up-plan">Finish time <input id="up-target" type="text" inputmode="numeric" placeholder="h:mm, or blank to guess" autocomplete="off"></label>
+        <label class="up-done check"><input id="up-trim" type="checkbox" checked> hide the first and last 400 m (your front door)</label>
+        <button type="submit" class="up-go">Build the map</button>
+        <p class="up-err" id="up-err" role="alert"></p>
+      </form>
+      <p class="hint">A finished run (with times) replays at your real pace. A route without times becomes a race preview. Your file stays in this browser until you tap share. No account needed.</p>
+    </div>
+    <p class="hint credits">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles (AWS)</a>. <a href="https://github.com/xlcstudio/gorp-loop" target="_blank" rel="noopener">Open source</a> by XLC Studio.</p>
+    <p class="hint" id="fantasy-head">Or in Gorp's world, on a trail shaped like the real elevation:</p>
+    <div class="run-list" id="run-list"></div>
+  </section>
+
+  <section class="panel cams" id="cams" hidden aria-label="Camera">
+    <div class="panel-head"><h3>Camera</h3><button class="x" data-close="cams" aria-label="Close">×</button></div>
+    <div class="cam-list" id="cam-list" role="radiogroup"></div>
+    <p class="hint">Drag the view any time for a free camera.</p>
+  </section>
+
+  <section class="panel album" id="album" hidden aria-label="Trip album">
+    <div class="panel-head"><h3>Trip album</h3><button class="x" data-close="album" aria-label="Close">×</button></div>
+    <p class="hint" id="album-hint">When he stops for a view, he snaps a postcard. They collect here.</p>
+    <div class="album-grid" id="album-grid"></div>
+  </section>
+  <div class="pill" id="free-pill" hidden>free camera <button id="free-reset">back to auto</button></div>
+
+  <nav class="buttons">
+    <button id="btn-snd" title="Sound (M)" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span id="snd-label">sound off</span>
+    </button>
+    <button id="btn-runs" title="Maps, speed and upload your own GPX (R)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l5-8 4 5 3-4 6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>runs</span>
+    </button>
+    <button id="btn-speed" class="speed-chip" title="Speed up the race clock (+)" hidden><b id="speed-label">5×</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor"/></svg></button>
+    <button id="btn-act" title="Make him do something (space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg>
+      <span>do something</span>
+    </button>
+    <button id="btn-share" title="Share this map, at this spot (S)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>share</span>
+    </button>
+    <button id="btn-photo" title="Take a photo (P)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 16l5-5 4 4 3-3 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/></svg>
+      <span>photo</span>
+    </button>
+    <button id="btn-album" title="Trip album (A)" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>album</span>
+    </button>
+    <button id="btn-watch" title="Watch mode: hide everything, slow cinematic camera (W)" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      <span>watch</span>
+    </button>
+    <button id="btn-cam" title="Pick a camera (C)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span id="cam-label">auto cam</span>
+    </button>
+  </nav>
+
+  <footer class="foot"><a href="https://xlcstudio.com/">xlc studio</a> · drag to look around</footer>
+</div>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast" hidden></div>
+<button class="watch-exit" id="watch-exit" hidden>exit watch mode</button>
+<div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""><p id="lightbox-cap"></p></div>
+<div class="loading" id="loading">building the world…</div>
+
+<script type="module" src="main.js?v=27"></script>
+</body>
+</html>

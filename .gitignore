@@ -1,0 +1,10 @@
+# raw inputs: Strava GPS and source GPX never go in the repo
+tools/src/
+tools/.cache/
+# private runs are only committed encrypted (*.enc); the plain baked files stay local
+real/*/*.gz
+!real/arc/*.gz
+node_modules/
+.netlify/
+.DS_Store
+__pycache__/

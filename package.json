@@ -1,0 +1,13 @@
+{
+  "name": "gorp-loop",
+  "private": true,
+  "description": "A tiny low-poly runner on real maps. Static site plus one Netlify function for share links.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
