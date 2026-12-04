@@ -1,10 +1,10 @@
-// Gorp Loop: an endless low-poly gorpcore guy, running, hiking and skiing forever.
+// Gorp: an endless low-poly gorpcore guy, running, hiking and skiing forever.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROUTES } from './routes.js';
 import { sfx } from './sound.js?v=9';
-import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=32';
+import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=33';
 
 // ───────────────────────────────── helpers
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -30,7 +30,7 @@ let KEY_LINK = false;
 { const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{43})/); if (m) { try { KEY = b64.from(m[1].replace(/-/g, '+').replace(/_/g, '/') + '='); KEY_LINK = true; } catch {} history.replaceState(null, '', location.pathname + location.search); } }
 let REAL = null, REAL_SRC = null, PRIV = null; // PRIV: Xavier's run list once unlocked
 const loadingText = (t) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=32'); return bk.bakeSpec(spec, slug, loadingText); }
+async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=33'); return bk.bakeSpec(spec, slug, loadingText); }
 const wantSlug = QS.get('real') || (QS.get('s') || QS.get('world') ? null : 'arc');
 try {
   if (QS.get('s')) {
@@ -2145,7 +2145,7 @@ $('plan-time').addEventListener('submit', (e) => {
 // upload your own GPX: parsed here, turned into a small spec, kept in localStorage, built into a map on the next page load
 let GPX = null;
 async function pickGPX(text, fname = '') {
-  const bk = await import('./bake.js?v=32'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
+  const bk = await import('./bake.js?v=33'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
   try { GPX = bk.parseGPX(text); } catch (e) { f.hidden = false; f.classList.remove('timed'); $('up-what').textContent = ''; err.textContent = e.message; GPX = null; return; }
   if (GPX.km < 0.3) { f.hidden = false; err.textContent = 'that route is too short to map'; GPX = null; return; }
   if (GPX.km > 600) { f.hidden = false; err.textContent = 'that route is over 600 km. try a shorter one'; GPX = null; return; }
@@ -2159,7 +2159,7 @@ $('up-btn').addEventListener('click', () => $('up-file').click());
 $('up-file').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 40e6) { toast('that file is too big (40 MB max)'); return; } pickGPX(await file.text(), file.name); });
 $('up-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!GPX) return; const err = $('up-err'); err.textContent = '';
-  const bk = await import('./bake.js?v=32'); let target = null, start = null, utc = 0;
+  const bk = await import('./bake.js?v=33'); let target = null, start = null, utc = 0;
   if (!GPX.timed) {
     target = parseDur($('up-target').value); if (Number.isNaN(target) || (target != null && !(target > 600 && target < 30 * 86400))) { err.textContent = 'finish time looks off. try 5:30 for five and a half hours'; return; }
     const sd = $('up-start').value ? new Date($('up-start').value) : new Date(); utc = -sd.getTimezoneOffset() / 60; start = ($('up-start').value || new Date(sd - sd.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)) + ':00';
@@ -2237,12 +2237,12 @@ function takePhoto() {
   const x = c.getContext('2d'); x.drawImage(src, 0, 0);
   const u = Math.max(1, w / 1400), pad = 28 * u;
   x.fillStyle = 'rgba(14,17,28,.55)'; const bw = 520 * u, bh = 74 * u; x.beginPath(); x.roundRect(pad, h - pad - bh, bw, bh, 14 * u); x.fill();
-  x.fillStyle = '#fff'; x.font = `800 ${24 * u}px -apple-system, Helvetica, Arial, sans-serif`; x.fillText('GORP LOOP', pad + 18 * u, h - pad - bh + 32 * u);
+  x.fillStyle = '#fff'; x.font = `800 ${24 * u}px -apple-system, Helvetica, Arial, sans-serif`; x.fillText('GORP', pad + 18 * u, h - pad - bh + 32 * u);
   x.fillStyle = 'rgba(244,241,234,.8)'; x.font = `500 ${14 * u}px ui-monospace, Menlo, monospace`;
   x.fillText(`${statusText.slice(0, 48)} · ${B.biome} · ${ui.time.textContent}`, pad + 18 * u, h - pad - bh + 56 * u);
   x.fillStyle = '#79021D'; x.fillRect(pad, h - pad - bh, 5 * u, bh);
   ui.flash.classList.add('on'); setTimeout(() => ui.flash.classList.remove('on'), 60); sfx.shutter();
-  c.toBlob((blob) => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `gorp-loop-${Date.now()}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+  c.toBlob((blob) => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `gorp-${Date.now()}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
 }
 $('btn-photo').addEventListener('click', takePhoto);
 $('btn-cam').addEventListener('click', () => togglePanel('cams', 'btn-cam'));
@@ -2634,7 +2634,7 @@ function realInit() {
   const svg = $('r-svg'); for (const cp of d.cps) { if (cp.d <= 1) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); const xx = cp.d / REAL.total * 300; l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('y1', 0); l.setAttribute('y2', 70); l.setAttribute('class', 'cp-tick'); svg.insertBefore(l, svg.firstChild); }
   ui.route.hidden = false; $('btn-act').hidden = true; $('btn-runs').querySelector('span').textContent = 'maps'; $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
   ui.biome.textContent = 'real map';
-  document.title = d.name + ' · Gorp Loop real map';
+  document.title = d.name + ' · Gorp real map';
   say(d.upload ? (REAL_SRC === 'shared' ? `${d.name}: shared with you. ${d.kind === 'plan' ? 'The route' : 'The real route and pace'}, ${d.gain} m of climbing.` : d.kind === 'plan' ? `${d.name}: your route on the real map. ${d.gain} m of climbing.` : `${d.name}: your real route at your real pace`) : d.kind === 'plan' ? `${d.name}: ${d.cps.length - 1} checkpoints, ${d.gain} m of climbing. Set your own finish time in maps.` : `${d.name}: the real route and pace from Strava`);
 }
 function realClockFromIso(iso) { return iso.slice(11, 16); }
@@ -2923,7 +2923,7 @@ async function shareSpot() {
   else base = `?real=${REAL.slug}`;
   const url = `${location.origin}/${base}&km=${km}&x=${RL.mult}${tq}`;
   const title = `${REAL.data.name} · km ${km}`;
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title, text: title + ' on Gorp Loop', url }).catch(() => {}); return; }
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title, text: title + ' on Gorp', url }).catch(() => {}); return; }
   navigator.clipboard.writeText(url).then(() => toast('link copied. anyone can open it, no account'), () => prompt('copy this link', url));
 }
 if (REAL) {

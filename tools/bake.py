@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake a real-world run for Gorp Loop's real-map mode.
+"""Bake a real-world run for Gorp's real-map mode.
 
     python bake.py arc            (or brighton, pain64, southend, trialling, kenthalf, mission, all)
 

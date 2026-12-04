@@ -1,4 +1,4 @@
-# Gorp Loop
+# Gorp
 
 **[gorp.xlcstudio.com](https://gorp.xlcstudio.com)**: upload a GPX and watch a tiny low-poly runner do your route on the real map, with the real hills, coast, rivers, roads, houses, daylight and night. Finished runs (GPX with times) replay at your real pace; routes without times become a race preview with your own finish time. Share it with a link. No accounts, no build step, open source (MIT).
 
@@ -50,3 +50,4 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 - 4 Dec 2026: v6.2 live. Fixed: Xavier's runs (the endless-world replay list) showed in the maps panel before unlocking, because a style rule overrode 'hidden', and tapping them on a real map did nothing. Now they only appear after the secret word, and only in the endless world; the endless world also stops auto-replaying his runs until unlocked. His real maps open from the unlocked list as before.
 - 4 Dec 2026: v6.3 live. Unlock link for phones: `/#k=<key>` unlocks Xavier's runs without typing (the key sits after the #, so it never reaches the server, and it's cleared from the address bar). Anyone with the link can see his runs; re-encrypting with a new word (tools/encrypt.py) kills old links.
 - 4 Dec 2026: v6.4 live. Removed the 'xlc studio · drag to look around' line from the bottom of the screen (phone and desktop).
+- 4 Dec 2026: v6.5 live. Renamed from Gorp Loop to Gorp (title, header, photos, share text). The repo is still xlcstudio/gorp-loop and the encryption salt keeps its old name so existing unlock links keep working.

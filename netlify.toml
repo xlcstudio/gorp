@@ -1,4 +1,4 @@
-# Gorp Loop: static site, no build step, plus one function (share links) in netlify/functions.
+# Gorp: static site, no build step, plus one function (share links) in netlify/functions.
 [build]
   publish = "."
   command = ""
