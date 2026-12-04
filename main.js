@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROUTES } from './routes.js';
 import { sfx } from './sound.js?v=9';
-import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=36';
+import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=37';
 
 // ───────────────────────────────── helpers
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -30,7 +30,7 @@ let KEY_LINK = false;
 { const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{43})/); if (m) { try { KEY = b64.from(m[1].replace(/-/g, '+').replace(/_/g, '/') + '='); KEY_LINK = true; } catch {} history.replaceState(null, '', location.pathname + location.search); } }
 let REAL = null, REAL_SRC = null, PRIV = null; // PRIV: Xavier's run list once unlocked
 const loadingText = (t) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=36'); return bk.bakeSpec(spec, slug, loadingText); }
+async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=37'); return bk.bakeSpec(spec, slug, loadingText); }
 const wantSlug = QS.get('real') || (QS.get('s') || QS.get('world') ? null : 'arc');
 try {
   if (QS.get('s')) {
@@ -2145,7 +2145,7 @@ $('plan-time').addEventListener('submit', (e) => {
 // upload your own GPX: parsed here, turned into a small spec, kept in localStorage, built into a map on the next page load
 let GPX = null;
 async function pickGPX(text, fname = '') {
-  const bk = await import('./bake.js?v=36'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
+  const bk = await import('./bake.js?v=37'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
   try { GPX = bk.parseGPX(text); } catch (e) { f.hidden = false; f.classList.remove('timed'); $('up-what').textContent = ''; err.textContent = e.message; GPX = null; return; }
   if (GPX.km < 0.3) { f.hidden = false; err.textContent = 'that route is too short to map'; GPX = null; return; }
   if (GPX.km > 600) { f.hidden = false; err.textContent = 'that route is over 600 km. try a shorter one'; GPX = null; return; }
@@ -2159,7 +2159,7 @@ $('up-btn').addEventListener('click', () => $('up-file').click());
 $('up-file').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 40e6) { toast('that file is too big (40 MB max)'); return; } pickGPX(await file.text(), file.name); });
 $('up-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!GPX) return; const err = $('up-err'); err.textContent = '';
-  const bk = await import('./bake.js?v=36'); let target = null, start = null, utc = 0;
+  const bk = await import('./bake.js?v=37'); let target = null, start = null, utc = 0;
   if (!GPX.timed) {
     target = parseDur($('up-target').value); if (Number.isNaN(target) || (target != null && !(target > 600 && target < 30 * 86400))) { err.textContent = 'finish time looks off. try 5:30 for five and a half hours'; return; }
     const sd = $('up-start').value ? new Date($('up-start').value) : new Date(); utc = -sd.getTimezoneOffset() / 60; start = ($('up-start').value || new Date(sd - sd.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)) + ':00';
@@ -2248,7 +2248,10 @@ $('btn-photo').addEventListener('click', takePhoto);
 $('btn-cam').addEventListener('click', () => togglePanel('cams', 'btn-cam'));
 $('btn-runs').addEventListener('click', () => togglePanel('runs', 'btn-runs'));
 $('free-reset').addEventListener('click', leaveManual);
-$('r-end').addEventListener('click', () => { if (REAL) { location.href = '/?world=1'; return; } if (B.mode === 'route' || B.mode === 'finish') endReplay(); });
+// real maps: no way out from the card (the maps panel has the links); the arrow folds it to name, km, clock and profile
+function setRouteCompact(v) { ui.route.classList.toggle('compact', v); const b = $('r-more'); b.setAttribute('aria-expanded', String(!v)); b.title = v ? 'Show more' : 'Show less'; b.setAttribute('aria-label', b.title); }
+$('r-more').addEventListener('click', () => setRouteCompact(!ui.route.classList.contains('compact')));
+$('r-end').addEventListener('click', () => { if (REAL) return; if (B.mode === 'route' || B.mode === 'finish') endReplay(); });
 // real maps: tap the elevation chart to jump anywhere in the race
 $('r-svg').addEventListener('click', (e) => { if (!REAL) return; const r = e.currentTarget.getBoundingClientRect(), f = clamp((e.clientX - r.left) / r.width, 0, 1); realSeek(REAL.tAtS(f * REAL.total)); toast(`jumped to ${(f * REAL.total / 1000).toFixed(1)} km · ${realClock(RL.t)}`); });
 addEventListener('keydown', (e) => {
@@ -2632,7 +2635,7 @@ function realInit() {
   ui.rLine.setAttribute('d', dd); ui.rFill.setAttribute('d', dd + ' L300 70 L0 70 Z'); RL.pts = pts;
   // checkpoint ticks on the chart
   const svg = $('r-svg'); for (const cp of d.cps) { if (cp.d <= 1) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); const xx = cp.d / REAL.total * 300; l.setAttribute('x1', xx); l.setAttribute('x2', xx); l.setAttribute('y1', 0); l.setAttribute('y2', 70); l.setAttribute('class', 'cp-tick'); svg.insertBefore(l, svg.firstChild); }
-  ui.route.hidden = false; $('btn-act').hidden = true; document.body.classList.add('real'); $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
+  ui.route.hidden = false; $('btn-act').hidden = true; document.body.classList.add('real'); $('r-end').hidden = true; $('r-more').hidden = false; setRouteCompact(matchMedia('(max-width: 720px)').matches); $('btn-speed').hidden = false; $('speed-label').textContent = RL.mult + '×'; $('btn-beacon').hidden = false; $('btn-beacon').addEventListener('click', () => setBeacon(!cam.beacon)); if (RL.mult >= FAST) setBeacon(true, true); $('btn-speed').addEventListener('click', () => setRealSpeed(SPEEDS.find(v => v > RL.mult) || SPEEDS[0]));
   ui.biome.textContent = 'real map';
   document.title = d.name + ' · Gorp real map';
   say(d.upload ? (REAL_SRC === 'shared' ? `${d.name}: shared with you. ${d.kind === 'plan' ? 'The route' : 'The real route and pace'}, ${d.gain} m of climbing.` : d.kind === 'plan' ? `${d.name}: your route on the real map. ${d.gain} m of climbing.` : `${d.name}: your real route at your real pace`) : d.kind === 'plan' ? `${d.name}: ${d.cps.length - 1} checkpoints, ${d.gain} m of climbing. Set your own finish time in maps.` : `${d.name}: the real route and pace from Strava`);
