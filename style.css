@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; }
 .logo h1 { margin: 0; font: 800 17px/1 var(--sans); letter-spacing: .14em; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
 .logo p { margin: 3px 0 0; font: 500 10px/1 var(--mono); letter-spacing: .08em; color: var(--ink-dim); text-transform: uppercase; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
 
-.status, .chip, .stats, .route, .buttons button, .foot, .panel, .pill {
+.status, .chip, .stats, .route, .buttons button, .panel, .pill {
   background: var(--glass); border: 1px solid var(--line);
   -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
 }
@@ -94,23 +94,18 @@ button { font: inherit; color: inherit; }
 .buttons button:active { transform: scale(.96); }
 .buttons svg { width: 16px; height: 16px; }
 
-.foot { position: absolute; left: var(--gut); bottom: max(var(--gut), env(safe-area-inset-bottom)); padding: 5px 0; transition: opacity .4s; border-radius: 999px; font: 500 10px/1 var(--mono); color: var(--ink-dim); letter-spacing: .04em; white-space: nowrap; }
-.foot a { color: var(--ink); text-decoration: none; }
-.foot a:hover { text-decoration: underline; }
 
 .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s; }
 .flash.on { opacity: .85; transition: none; }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0f1220; font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); transition: opacity .8s; }
 .loading.done { opacity: 0; pointer-events: none; }
 
-.route:not([hidden]) ~ .foot { opacity: 0; pointer-events: none; }
 @media (max-width: 720px) {
   .stats { top: auto; bottom: calc(max(var(--gut), env(safe-area-inset-bottom)) + 50px); right: var(--gut); grid-template-columns: repeat(4, auto); gap: 4px 12px; padding: 8px 10px; }
   .stats b { font-size: 13px; }
   .map { width: 84px; height: 84px; top: calc(max(var(--gut), env(safe-area-inset-top)) + 110px); }
   .route { bottom: calc(max(var(--gut), env(safe-area-inset-bottom)) + 104px); }
   .panel { bottom: calc(max(var(--gut), env(safe-area-inset-bottom)) + 104px); max-height: calc(100vh - 290px); z-index: 2; background: rgba(14, 17, 28, .9); }
-  .foot { bottom: calc(max(var(--gut), env(safe-area-inset-bottom)) + 100px); }
   .buttons button span { display: none; }
   .buttons button { padding: 10px; }
   .pill { top: auto; bottom: calc(max(var(--gut), env(safe-area-inset-bottom)) + 160px); }
