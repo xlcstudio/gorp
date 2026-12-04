@@ -1,5 +1,5 @@
 {
-  "name": "gorp-loop",
+  "name": "gorp",
   "private": true,
   "description": "A tiny low-poly runner on real maps. Static site plus one Netlify function for share links.",
   "license": "MIT",
