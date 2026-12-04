@@ -8,7 +8,7 @@ The default map is the **Arc of Attrition 100** (Cornwall coast path, January 20
 - **Maps** button: pick a map, set the speed (1× is real time; type any speed up to 5000×), set a finish time for a planned route, or **Upload a GPX**.
 - **Upload**: the GPX is read in your browser. A small copy of the route (points every 15 m) is kept in your browser's storage; nothing is uploaded until you tap **share**. For finished runs the first and last 400 m are hidden by default, so your front door isn't on the map.
 - **Share**: for your own route it stores that small copy (gzipped JSON, no account, no name or email) and gives a link like `/?s=abc123XYZ0&km=12.0&x=25`. Anyone with the link sees the same map; it's built in their browser.
-- Links: `?real=arc`, `&km=88` (start at a km), `&x=75` (speed), `&t=124200` (finish time in seconds, planned routes), `?world=1` (endless world).
+- Links: `?real=arc`, `&km=88` (start at a km), `&x=75` (speed), `&t=124200` (finish time in seconds, planned routes), `?world=1` (endless world, unlocked browsers only).
 - Keys: `+`/`-` speed, `B` beacon (follow from high up), `S` share, `R` maps, `C` camera, `M` sound, `W` watch mode, drag to look around.
 
 ## How it works
@@ -53,3 +53,4 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 - 4 Dec 2026: v6.5 live. Renamed from Gorp Loop to Gorp (title, header, photos, share text). The repo is now xlcstudio/gorp (old links redirect) and the encryption salt keeps its old name so existing unlock links keep working.
 - 4 Dec 2026: v6.6 live. HUD redesign (unslop pass, after unslop by @heydamir): one ink-tinted neutral ramp with burgundy as the only accent, no pulsing dot, no uppercase tracked labels, weights 400–600, a 4px grid, one icon set (lucide-style, 1.5 stroke). One toolbar: Maps (primary) + speed + icon buttons, full width on phones. The race card is the one rich thing (big tabular km and clock, the profile with a burgundy position dot); on real maps the world-game stats and chips step back. Fixed: the race card used to hide itself a few seconds after a real map loaded.
 - 4 Dec 2026: v6.7 live. The race card on real maps no longer has an × that dropped people into the endless world; it has a fold arrow instead. On phones it starts folded (name, km, race clock and profile, ~92 px instead of ~230 px); tap the arrow for the route details and next checkpoint. Desktop starts unfolded.
+- 4 Dec 2026: v6.8 live. The endless world is Xavier's only: `?world=1` opens it only in a browser unlocked with the secret word or the unlock link (the key must actually open his run list); otherwise it's the Arc. The maps panel shows the endless-world link only when unlocked, and locking while in it goes back to the Arc.
