@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROUTES } from './routes.js';
 import { sfx } from './sound.js?v=9';
-import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=30';
+import { loadReal, REAL_RUNS, LAND, engineDayT, privateRuns, deriveKey, gunzip, gzip } from './real.js?v=31';
 
 // ───────────────────────────────── helpers
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -24,9 +24,13 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const QS = new URLSearchParams(location.search);
 const b64 = { to: (u8) => btoa(String.fromCharCode(...u8)), from: (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
 let KEY = null; try { const k = localStorage.getItem('gorp.key'); if (k) KEY = b64.from(k); } catch {}
+// an unlock link: /#k=<key> (the part after # never reaches the server). Opens Xavier's runs on a phone, no typing.
+// Taken out of the address bar straight away; a wrong key is just ignored.
+let KEY_LINK = false;
+{ const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{43})/); if (m) { try { KEY = b64.from(m[1].replace(/-/g, '+').replace(/_/g, '/') + '='); KEY_LINK = true; } catch {} history.replaceState(null, '', location.pathname + location.search); } }
 let REAL = null, REAL_SRC = null, PRIV = null; // PRIV: Xavier's run list once unlocked
 const loadingText = (t) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
-async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=30'); return bk.bakeSpec(spec, slug, loadingText); }
+async function bakeFrom(spec, slug) { const bk = await import('./bake.js?v=31'); return bk.bakeSpec(spec, slug, loadingText); }
 const wantSlug = QS.get('real') || (QS.get('s') || QS.get('world') ? null : 'arc');
 try {
   if (QS.get('s')) {
@@ -2141,7 +2145,7 @@ $('plan-time').addEventListener('submit', (e) => {
 // upload your own GPX: parsed here, turned into a small spec, kept in localStorage, built into a map on the next page load
 let GPX = null;
 async function pickGPX(text, fname = '') {
-  const bk = await import('./bake.js?v=30'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
+  const bk = await import('./bake.js?v=31'); const f = $('up-form'), err = $('up-err'); err.textContent = '';
   try { GPX = bk.parseGPX(text); } catch (e) { f.hidden = false; f.classList.remove('timed'); $('up-what').textContent = ''; err.textContent = e.message; GPX = null; return; }
   if (GPX.km < 0.3) { f.hidden = false; err.textContent = 'that route is too short to map'; GPX = null; return; }
   if (GPX.km > 600) { f.hidden = false; err.textContent = 'that route is over 600 km. try a shorter one'; GPX = null; return; }
@@ -2155,7 +2159,7 @@ $('up-btn').addEventListener('click', () => $('up-file').click());
 $('up-file').addEventListener('change', async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 40e6) { toast('that file is too big (40 MB max)'); return; } pickGPX(await file.text(), file.name); });
 $('up-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!GPX) return; const err = $('up-err'); err.textContent = '';
-  const bk = await import('./bake.js?v=30'); let target = null, start = null, utc = 0;
+  const bk = await import('./bake.js?v=31'); let target = null, start = null, utc = 0;
   if (!GPX.timed) {
     target = parseDur($('up-target').value); if (Number.isNaN(target) || (target != null && !(target > 600 && target < 30 * 86400))) { err.textContent = 'finish time looks off. try 5:30 for five and a half hours'; return; }
     const sd = $('up-start').value ? new Date($('up-start').value) : new Date(); utc = -sd.getTimezoneOffset() / 60; start = ($('up-start').value || new Date(sd - sd.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)) + ':00';
@@ -2167,7 +2171,7 @@ $('up-form').addEventListener('submit', async (e) => {
 // the secret word: type it anywhere (no box) to unlock Xavier's own runs in this browser; type it again to lock them.
 // The word isn't in this code: after an "x", the next 11 letters are collected (shortcuts paused meanwhile) and tried as the
 // key that decrypts the private run list. Wrong guesses just do nothing.
-if (KEY) privateRuns(KEY).then((l) => { if (l) { PRIV = l; renderRuns(); } else { localStorage.removeItem('gorp.key'); KEY = null; } }).catch(() => {});
+if (KEY) privateRuns(KEY).then((l) => { if (l) { PRIV = l; renderRuns(); if (KEY_LINK) { localStorage.setItem('gorp.key', b64.to(KEY)); toast('Xavier\'s runs are unlocked: pick one in maps'); closePanels(); togglePanel('runs', 'btn-runs'); } } else { if (!KEY_LINK) localStorage.removeItem('gorp.key'); KEY = null; } }).catch(() => {});
 async function unlock(word) {
   const k = await deriveKey(word);
   if (KEY && b64.to(k) === b64.to(KEY)) { KEY = null; PRIV = null; localStorage.removeItem('gorp.key'); renderRuns(); toast('locked again'); if (REAL_SRC === 'private') location.href = '/'; return true; }
